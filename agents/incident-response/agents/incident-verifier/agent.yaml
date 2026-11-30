@@ -30,6 +30,3 @@ integration_tools: operation_type == "read"
 # lives at project level.
 artifacts:
   - hypothesis
-
-# A verifier judges the evidence in front of it; past findings would bias it.
-memory: false
