@@ -1,9 +1,8 @@
 ---
 name: Proactive action types and fields
 description: >-
-  The nine types a postmortem's proposed action can have, what each field of an
-  action holds, and the exact payload shapes of the two types that act on
-  Autoheal's own alert handling. Use before drafting any proposed action.
+  The seven types a postmortem's proposed action can have and what each field
+  of an action holds. Use before drafting any proposed action.
 ---
 
 # Proactive action types and fields
@@ -17,19 +16,17 @@ record.
 ## Fields
 
 - `title`: a short name for the action, for a list. At most ten words.
-- `type`: one of the nine types below.
+- `type`: one of the seven types below.
 - `intent`: the ask, in at most three sentences. The "what to change", not the
-  "how": under-specify rather than mis-specify. Operator voice for `autoheal_*`
-  ("Suppress X for tenant=acme for 2h while ..."), coding-agent voice for
-  `tenant_*` ("Propagate r.Context() through the checkout handler ...").
-- `code_location`: a code path, package, or `service:package`. `tenant_*` only.
-  `autoheal_*` uses `payload.matchers` or `payload.rule_id` as its locus.
+  "how": under-specify rather than mis-specify. Write it in the voice of a
+  coding agent's task ("Propagate r.Context() through the checkout handler ...").
+- `code_location`: a code path, package, or `service:package`. Required.
 - `code_repository`: the tenant repository the `code_location` lives in, as its
   full name (`org/repo`, not the folder name `github.com__org__repo@<agent>`).
   Read it from the repo under /workspace/git-repos/ you grounded against.
-  `tenant_*` only.
-- `payload`: machine-actionable structured data (matchers, ends_at,
-  metric_type, ...). The source of truth for specifics.
+- `payload`: optional, advisory structured data (`{"metric_type": "counter"}`,
+  an alert's `advisory_replay`). When present it is the source of truth for
+  those specifics, and `intent` does not repeat them.
 - `citations`: the grounding list, each `{tool, cite, file?, line?, evidence_id?}`
   and re-resolvable later. `cite` is the query string or a short result snippet.
   `evidence_id` is copied verbatim from the `<evidence id="#ev-..."/>` tag that
@@ -39,7 +36,7 @@ record.
   restatement of the intent, and not "because there is no X". The postmortem
   already explains the incident, so do not narrate the root cause again here.
 - `root_cause`: only for code-fix and preventive actions that fix a concrete
-  defect (for example `tenant_code_fix`): ONE declarative sentence naming the
+  defect (type `code`): ONE declarative sentence naming the
   specific mechanism at the locus (what the bug actually is), such as
   "CreateWebhookEvent runs before the integration is resolved, so it writes a
   nil FK". Leave it out for observability and alert actions: there the benefit
@@ -57,59 +54,20 @@ record.
 
 ## Types
 
-`autoheal_*` act on Autoheal's own alert handling (the Alertmanager that Autoheal
-runs for this project):
+Every action changes the tenant's own systems. Nothing executes it: it becomes
+code review for a person or a coding agent.
 
-- `autoheal_suppress_alert`: a one-off silence (matchers + duration).
-- `autoheal_tune_rule`: the alert response config: grouping, inhibit or mute.
+- `code`: a code change that addresses the root cause.
+- `log`: add or modify a log statement at a code locus.
+- `trace`: add or modify a tracing span at a code locus.
+- `metric`: add or modify a metric in the tenant's metric backend.
+- `alert`: add, modify or delete an alert in the alerts-as-code repo.
+- `tests`: add or modify tests that would have caught the regression.
+- `ci_cd`: add or modify CI/CD checks that would have blocked it.
 
-`tenant_*` act on the tenant's own systems. Nothing executes them: they become
-code review.
-
-- `tenant_improve_log`: add or modify a log statement at a code locus.
-- `tenant_improve_trace`: add or modify a tracing span at a code locus.
-- `tenant_improve_metric`: add or modify a metric in the tenant's metric backend.
-- `tenant_improve_alert`: add, modify or delete an alert in the alerts-as-code repo.
-- `tenant_code_fix`: a code change that addresses the root cause.
-- `tenant_improve_tests`: add or modify tests that would have caught the regression.
-- `tenant_improve_ci_cd`: add or modify CI/CD checks that would have blocked it.
+Never propose a change to Autoheal's own alert handling (a silence, or a
+grouping, inhibit or mute rule): those are not postmortem actions.
 
 The tenant's observability stack is whatever its connected integrations imply,
 plus what the project's skills say about it. Ground against whichever backend
 the tenant actually runs.
-
-## Payload shapes (`autoheal_*` only)
-
-Write `payload` EXACTLY in these shapes. A matcher is
-`{"name": str, "value": str, "isRegex": bool}`.
-
-`autoheal_suppress_alert`:
-
-```json
-{"matchers": [<matcher>, ...], "duration_seconds": <int, 60..2592000>,
- "scope": "alert_group" | "fingerprint" | "label_set",
- "auto_expire_on_resolve": <bool>}
-```
-
-`autoheal_tune_rule`: set `tune_kind` to ONE of the three values below and
-include ONLY the matching body object, with its required fields:
-
-```json
-{"tune_kind": "grouping_change",
- "grouping_change": {"group_by": [str, ...], "group_wait": "30s",
-   "group_interval": "5m", "repeat_interval": "4h"}}
-
-{"tune_kind": "route_mute_window",
- "route_mute_window": {"matchers": [<matcher>, ...],
-   "mute_time_interval_name": str}}
-
-{"tune_kind": "inhibit_rule_add",
- "inhibit_rule_add": {"source_matchers": [<matcher>, ...],
-   "target_matchers": [<matcher>, ...], "equal": [str, ...], "label": str}}
-```
-
-Never invent a `tune_kind`, and never leave out the body of the kind you chose.
-
-`tenant_*` actions carry `code_location` and `intent`, not an executable
-payload. Any `payload` on them is advisory only (for example
-`{"metric_type": "counter"}`).

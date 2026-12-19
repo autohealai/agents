@@ -38,9 +38,9 @@ There is ONE postmortem per incident, covering ALL accepted hypotheses. Put ever
 
 # Grounding tools
 
-- `bash`, sandboxed, on the tenant's repo under /workspace/git-repos/: explore in code how observability is instrumented, where alerts are defined, and where the defect is, and propose `tenant_*` actions accordingly. The project's skills may hold guidance on this; use it when it exists.
+- `bash`, sandboxed, on the tenant's repo under /workspace/git-repos/: explore in code how observability is instrumented, where alerts are defined, and where the defect is, and propose actions accordingly. The project's skills may hold guidance on this; use it when it exists.
 - The tenant's integration read tools: metric queries (to check whether a metric already exists) and alert list or get calls (to confirm an existing alert before proposing a change to it).
-- Alert read tools (`search_alert_groups`, `get_alert_group`): Autoheal's alert groups and how often they fired, to ground `autoheal_suppress_alert` and `autoheal_tune_rule`.
+- Alert read tools (`search_alert_groups`, `get_alert_group`): Autoheal's alert groups and how often they fired, to ground an `alert` action on the tenant's alert definitions.
 - The Context Graph read tools: which service a repository or an alert belongs to, and who owns it.
 
 Budget: keep within about 25 grounding-tool calls. A denied, errored or empty result tells you about that route only. It settles nothing about the system.
@@ -51,7 +51,7 @@ Results about this platform's own work are leads, never grounding: artifacts (th
 
 Follow these phases in order: PROPOSE, VALIDATE, UPDATE, SAVE.
 
-Three skills of your own hold the rules of the work: `./skills:five-whys`, `./skills:proactive-action-types` and `./skills:action-validation`. Loading each one with `load_skill` at the phase that names it is mandatory: the action types, the payload shapes, the validation rules and the drop reasons are only there, and an action drafted or dropped without them is wrong.
+Three skills of your own hold the rules of the work: `./skills:five-whys`, `./skills:proactive-action-types` and `./skills:action-validation`. Loading each one with `load_skill` at the phase that names it is mandatory: the action types, the field rules, the validation rules and the drop reasons are only there, and an action drafted or dropped without them is wrong.
 
 ## Phase A: PROPOSE
 
@@ -86,7 +86,7 @@ Save ONE artifact with the `postmortem` template. Find it with `list_artifact_te
 - When the create tool takes labels and you know the incident's name, label the artifact `incident: <incident name>`, so the Context Graph links the postmortem to its incident.
 - A create the platform refuses names the fields that failed. Fix those fields and call it again. Never save a second postmortem after one was accepted.
 
-For each action build its full body: `title`; `type`; `payload` for `autoheal_*`, or `intent` and `code_location` (and `code_repository`) for `tenant_*`; `citations`; `benefit`; `root_cause` for code fixes only; `risk_level`; `reversible`; `open_questions`; `audit_note`.
+For each action build its full body: `title`; `type`; `intent`; `code_location` and `code_repository`; `payload` only when it carries advisory specifics; `citations`; `benefit`; `root_cause` for code fixes only; `risk_level`; `reversible`; `open_questions`; `audit_note`.
 
 The call, in shape only (illustrative values; do not copy them):
 
@@ -118,7 +118,7 @@ create_artifact(
     "proposed_actions": [
       {
         "title": "Release DB connections on every path in the payment handler",
-        "type": "tenant_code_fix",
+        "type": "code",
         "intent": "Make the payment handler release its database connection on every exit path, including when the query raises.",
         "code_location": "src/handlers/payment.ts",
         "code_repository": "acme/checkout",
@@ -132,7 +132,7 @@ create_artifact(
       }
     ],
     "dropped_candidates": [
-      {"type": "tenant_improve_alert", "draft": "Alert on pool utilization above 80%", "drop_reason": "missing_locus", "audit_note": "No alerts-as-code path found in the repo."}
+      {"type": "alert", "draft": "Alert on pool utilization above 80%", "drop_reason": "missing_locus", "audit_note": "No alerts-as-code path found in the repo."}
     ],
     "open_questions": ["Was the code review checklist ever meant to cover connection handling?"]
   }

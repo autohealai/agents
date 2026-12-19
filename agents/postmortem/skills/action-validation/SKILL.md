@@ -14,12 +14,12 @@ fetch a missing pre-check.
 
 ## Shared baseline, for ALL candidates
 
-- `intent` is at most three sentences in the voice of whoever will act on it:
-  operator for `autoheal_*`, coding agent for `tenant_*`. `intent` never
-  includes diff hints, line numbers or file lists, and never restates `payload`
-  data verbatim (matchers, ends_at, metric_type): the payload is the source of
-  truth for specifics. Too specific: revise (trim) or drop `overspecified`.
-  Verbatim payload echo in `intent`: drop `redundant_intent`.
+- `intent` is at most three sentences in the voice of a coding agent's task.
+  `intent` never includes diff hints, line numbers or file lists, and never
+  restates `payload` data verbatim (metric_type, an alert expression): the
+  payload is the source of truth for specifics. Too specific: revise (trim) or
+  drop `overspecified`. Verbatim payload echo in `intent`: drop
+  `redundant_intent`.
 - Every concrete noun in `intent` and `open_questions` (file path, package,
   function name, metric name, label key, alert name) already appears in
   `code_location`, `payload` or `citations[*].cite`. If you cannot trace a noun
@@ -33,7 +33,7 @@ fetch a missing pre-check.
   Derive both from the 5-whys chain. Do not paste a raw "Why: ... Because: ..."
   pair.
 
-## Tenant-only baseline, on top of the shared baseline
+## Code locus, for ALL candidates
 
 - `code_location` resolves to a real path, package or `service:package` on HEAD
   of the default branch. Verify it in the cloned repo (`git grep`, `cat`). Fail:
@@ -41,7 +41,7 @@ fetch a missing pre-check.
 - At least one citation lies INSIDE `code_location` and re-resolves against
   HEAD. A cite that exists but is outside the locus: drop `ungrounded_citation`.
 - When no repository of the tenant can be cloned or read in this run, you cannot
-  verify a code locus. Then do not drop `tenant_*` actions for `missing_locus`
+  verify a code locus. Then do not drop actions for `missing_locus`
   or `ungrounded_citation`. Give your best `code_location` from the accepted
   record, say in `audit_note` that the locus is UNVERIFIED (no repository
   available), and move every specific you cannot confirm into `open_questions`.
@@ -49,15 +49,7 @@ fetch a missing pre-check.
 
 ## Rules per type, on top of the baselines
 
-- `autoheal_suppress_alert`: the matchers parse, and the duration is bounded
-  (at least 60 seconds, at most 30 days). Fail: drop.
-- `autoheal_tune_rule` (`grouping_change`): the change must produce a preview
-  (a group diff) without an error. Preview errors: drop `preview_error`.
-- `autoheal_tune_rule` (`inhibit_rule_add`): the matchers parse, and there is no
-  static cycle with the existing inhibit rules. Cycle: drop `inhibit_cycle`.
-- `autoheal_tune_rule` (`route_mute_window`): the time spec parses and does not
-  overlap an existing mute. Bad window: drop `invalid_mute_window`.
-- `tenant_improve_alert`: `code_location` parses as the expected alert format
+- `alert`: `code_location` parses as the expected alert format
   (Prometheus YAML, Datadog Terraform, Grafana provisioning, CloudWatch CDK or
   Terraform). Unparseable: drop `alert_file_unparseable`. When the intent is to
   update or delete an alert, include a live list or get call against the alert's
@@ -69,9 +61,8 @@ fetch a missing pre-check.
 ## Drop reasons
 
 `missing_locus`, `fabricated_citation`, `ungrounded_citation`, `overspecified`,
-`redundant_intent`, `ungrounded_specifics`, `preview_error`, `inhibit_cycle`,
-`invalid_mute_window`, `alert_file_unparseable`, `missing_live_grounding`,
-`other`.
+`redundant_intent`, `ungrounded_specifics`, `alert_file_unparseable`,
+`missing_live_grounding`, `other`.
 
 ## Applying the verdict
 

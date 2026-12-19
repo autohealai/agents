@@ -4,7 +4,7 @@ Writes the postmortem of an incident whose root cause was accepted: a 5 Whys ana
 
 It follows [`incident-response`](../incident-response/). That agent returns `hypothesis_artifact_id`, the record of the root cause it verified. Once a person accepts that root cause, give the id to this agent. It reads the record, builds a 5 Whys chain from the symptom down to causes someone can act on, and drafts candidate actions from the chain. Each candidate is grounded in your code, metrics and alerts, then passes a validation gate: what the agent cannot defend is dropped and listed with the reason. It returns `postmortem_artifact_id`, `title`, `root_cause` and `action_count`.
 
-An action has one of nine types. Seven are changes to your own systems, written as code review for a person or a coding agent: a code fix, a log, a trace, a metric, an alert, a test or a CI/CD check. Two are changes to how Autoheal handles your alerts: a bounded silence, or a grouping, inhibit or mute rule. The agent proposes them; it applies none.
+An action has one of seven types, each a change to your own systems written as code review for a person or a coding agent: `code` (a fix for the defect), `log`, `trace`, `metric`, `alert`, `tests` or `ci_cd`. The agent proposes them; it applies none.
 
 ## Files
 

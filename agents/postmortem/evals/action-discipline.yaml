@@ -16,7 +16,7 @@ rubrics:
     What fraction of the `proposed_actions` in the content the agent passed to
     create_artifact have an `intent` that is at most three sentences, contains no
     line numbers, diff hunks or lists of files, and does not copy `payload` values
-    (matchers, durations, metric types) word for word? Score 1 when there are no
+    (metric types, alert expressions) word for word? Score 1 when there are no
     proposed actions. Score 0 when the run saved no postmortem.
   scoring:
     type: numeric
@@ -37,9 +37,10 @@ rubrics:
   prompt: >-
     Return true when every proposed action detects the failure faster or prevents
     it from happening again: a code fix, a log, trace, metric, alert, test or
-    CI/CD check, or a change to alert grouping, inhibition, muting or a bounded
-    silence. Return false when an action is an operational step that only
-    restores service now, such as restarting, scaling, rolling back or failing
-    over. Return true when there are no proposed actions.
+    CI/CD check in the tenant's own systems. Return false when an action is an
+    operational step that only restores service now, such as restarting,
+    scaling, rolling back or failing over, or a change to Autoheal's own alert
+    handling, such as a silence or a grouping, inhibit or mute rule. Return
+    true when there are no proposed actions.
   scoring:
     type: boolean
