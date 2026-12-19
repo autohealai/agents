@@ -1,0 +1,150 @@
+{
+  "type": "object",
+  "required": ["title", "root_cause", "five_whys", "impact_summary", "timeline", "proposed_actions"],
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Postmortem title, named after the main root cause, e.g. 'Database Connection Pool Exhaustion Due to Query Leak'."
+    },
+    "incident": {
+      "type": "string",
+      "description": "The name or key of the incident this postmortem covers, when the request gave one."
+    },
+    "hypothesis_artifact_ids": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "The ids of ALL accepted hypothesis records this postmortem was written from, for traceability."
+    },
+    "root_cause": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The final actionable root cause from the 5 Whys analysis, in one or two sentences. Never 'human error' or 'bad luck'."
+    },
+    "five_whys": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 5,
+      "items": {"type": "string", "pattern": "^Why: .+ Because: .+"},
+      "description": "The 5 Whys chain from symptom to root cause, each entry 'Why: [question]? Because: [answer]'."
+    },
+    "impact_summary": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Brief impact description: duration, affected users and services, business impact."
+    },
+    "timeline": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {"type": "string"},
+      "description": "Key timeline events, each starting with its timestamp. At most 5."
+    },
+    "proposed_actions": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/action"},
+      "description": "The proactive actions that survived validation. Empty when no candidate could be defended."
+    },
+    "dropped_candidates": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/dropped"},
+      "description": "Candidates that validation dropped, kept for audit."
+    },
+    "open_questions": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "What the postmortem could not settle and a person should answer."
+    }
+  },
+  "$defs": {
+    "citation": {
+      "type": "object",
+      "required": ["tool", "cite"],
+      "properties": {
+        "tool": {"type": "string", "description": "Which grounding tool produced the citation (bash, an integration tool, an alert read tool, ...)."},
+        "cite": {"type": "string", "description": "The query string or a short result snippet, re-resolvable later."},
+        "file": {"type": "string", "description": "File path, when the citation has one."},
+        "line": {"type": "integer", "description": "Line number, when the citation has one."},
+        "evidence_id": {"type": "string", "description": "Copied verbatim from the <evidence id=\"#ev-...\"/> tag that followed the tool result, when there was one."}
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": ["title", "type", "citations", "benefit", "audit_note"],
+      "properties": {
+        "title": {"type": "string", "minLength": 1, "description": "Short name for the action, at most ten words."},
+        "type": {
+          "type": "string",
+          "enum": [
+            "autoheal_suppress_alert",
+            "autoheal_tune_rule",
+            "tenant_improve_log",
+            "tenant_improve_trace",
+            "tenant_improve_metric",
+            "tenant_improve_alert",
+            "tenant_code_fix",
+            "tenant_improve_tests",
+            "tenant_improve_ci_cd"
+          ],
+          "description": "autoheal_* act on Autoheal's own alert handling; tenant_* act on the tenant's systems and become code review."
+        },
+        "intent": {"type": "string", "description": "The ask, in at most three sentences. Never diff hints, line numbers, file lists or a verbatim copy of payload data."},
+        "code_location": {"type": "string", "description": "Code path, package or service:package. tenant_* only."},
+        "code_repository": {"type": "string", "description": "The tenant repository the code_location lives in, as org/repo. tenant_* only."},
+        "payload": {"type": "object", "description": "Type-specific machine-actionable data. Required, in its exact shape, for autoheal_* types; advisory for tenant_* types."},
+        "citations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/citation"},
+          "description": "Re-resolvable grounding citations gathered while proposing and validating."
+        },
+        "benefit": {"type": "string", "minLength": 1, "description": "One declarative sentence: the operator-facing value of taking THIS action. Not a question, not a restatement of the intent."},
+        "root_cause": {"type": "string", "description": "Code fixes only: one declarative sentence naming the defect mechanism at the locus. Leave out for observability and alert actions."},
+        "risk_level": {"type": "string", "enum": ["low", "medium", "high"], "description": "The risk of making the change."},
+        "reversible": {"type": "boolean", "description": "Whether the change can be undone without data loss."},
+        "open_questions": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Decisions deliberately left to the downstream agent or operator. Each names one concrete undetermined decision."
+        },
+        "audit_note": {"type": "string", "minLength": 1, "description": "Why this action survived validation: keep, or revise and what changed."}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"pattern": "^tenant_"}}, "required": ["type"]},
+          "then": {"required": ["intent", "code_location"]}
+        },
+        {
+          "if": {"properties": {"type": {"pattern": "^autoheal_"}}, "required": ["type"]},
+          "then": {"required": ["intent", "payload"]}
+        }
+      ]
+    },
+    "dropped": {
+      "type": "object",
+      "required": ["type", "draft", "drop_reason"],
+      "properties": {
+        "type": {"type": "string", "description": "The action type the candidate had."},
+        "draft": {"type": "string", "description": "Short description of the dropped candidate."},
+        "drop_reason": {
+          "type": "string",
+          "enum": [
+            "missing_locus",
+            "fabricated_citation",
+            "ungrounded_citation",
+            "overspecified",
+            "redundant_intent",
+            "ungrounded_specifics",
+            "preview_error",
+            "inhibit_cycle",
+            "invalid_mute_window",
+            "alert_file_unparseable",
+            "missing_live_grounding",
+            "other"
+          ]
+        },
+        "audit_note": {"type": "string", "description": "Why validation dropped it."}
+      }
+    }
+  }
+}

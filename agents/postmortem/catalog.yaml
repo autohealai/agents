@@ -1,0 +1,8 @@
+# Catalog and gallery fields for this agent. They live here rather than in
+# agent.yaml because an apiVersion agents.autoheal.ai/v1 document accepts only
+# the platform's own keys. Not part of the agent: do not paste this file.
+display_name: Postmortem
+category: sre
+summary: Writes an incident's postmortem from its accepted root cause, with a 5 Whys analysis and grounded actions that would detect the failure faster or prevent it.
+trigger: manual
+safety: read-only

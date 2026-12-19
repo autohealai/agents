@@ -1,0 +1,168 @@
+{%- comment -%}
+  Renderer for postmortem artifacts (schema.json beside this file): the root
+  cause first, then the 5 Whys chain, impact and timeline, then one card per
+  proposed action. Dropped candidates sit in a collapsed section at the bottom.
+
+  The app fills this with the artifact's JSON as `data` and shows the result in
+  a frame that runs no scripts, with the style kit in front of it (the --ak-*
+  colours and ak-* classes, which follow the app's light or dark theme). Every
+  {{ }} is HTML-escaped.
+
+  `artifact.evidence_url` is the address of the run that made the artifact,
+  ending in `toolCall=`: an evidence id without its `#` appended to it opens
+  that tool call. Without it, a citation is plain text.
+
+  Every field the schema does not require is checked before it shows.
+{%- endcomment -%}
+<style>
+.pm-section{margin-top:28px}
+.pm-section>h2{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ak-muted);margin:0 0 10px}
+.pm-root{margin-top:16px;padding:16px 20px;border-radius:12px;background:var(--ak-surface);border:1px solid var(--ak-border);line-height:1.6}
+.pm-whys{list-style:none;margin:0;padding:0;border-left:2px solid var(--ak-border-strong)}
+.pm-whys>li{position:relative;padding:0 0 14px 18px;line-height:1.55}
+.pm-whys>li:last-child{padding-bottom:0}
+.pm-whys>li::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--ak-bg);border:2px solid var(--ak-border-strong)}
+.pm-whys>li:last-child::before{border-color:var(--ak-link);background:var(--ak-link)}
+.pm-timeline{list-style:none;margin:0;padding:0}
+.pm-timeline>li{padding:6px 0;border-bottom:1px solid var(--ak-border);line-height:1.5}
+.pm-timeline>li:last-child{border-bottom:0}
+.pm-action{margin-top:12px;padding:16px 20px}
+.pm-action-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pm-action-head>strong{font-size:15px;font-weight:600}
+.pm-row{margin-top:10px;line-height:1.55}
+.pm-label{display:block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ak-muted);margin-bottom:2px}
+.pm-cites{margin:4px 0 0;padding-left:18px;font-size:13px}
+.pm-cites li{margin:2px 0;overflow-wrap:anywhere}
+.pm-payload{margin-top:4px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+details.pm-more{margin-top:28px}
+details.pm-more>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ak-muted)}
+</style>
+<div class="ak-page">
+  <p class="ak-overline">Postmortem{% if data.incident %} · {{ data.incident }}{% endif %}</p>
+  <h1>{{ data.title }}</h1>
+
+  <div class="pm-root">
+    <span class="pm-label">Root cause</span>
+    {{ data.root_cause }}
+  </div>
+
+  <div class="pm-section">
+    <h2>5 Whys</h2>
+    <ol class="pm-whys">
+      {% for why in data.five_whys %}
+        <li>{{ why }}</li>
+      {% endfor %}
+    </ol>
+  </div>
+
+  <div class="pm-section">
+    <h2>Impact</h2>
+    <p>{{ data.impact_summary }}</p>
+  </div>
+
+  <div class="pm-section">
+    <h2>Timeline</h2>
+    <ul class="pm-timeline">
+      {% for event in data.timeline %}
+        <li>{{ event }}</li>
+      {% else %}
+        <li class="ak-muted">No timeline recorded.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="pm-section">
+    <h2>Proposed actions ({{ data.proposed_actions | size }})</h2>
+    {% for action in data.proposed_actions %}
+      {% assign prefix = action.type | slice: 0, 8 %}
+      <div class="ak-card pm-action">
+        <div class="pm-action-head">
+          <strong>{{ action.title }}</strong>
+          <span class="ak-badge" data-tone="{% if prefix == 'autoheal' %}info{% else %}neutral{% endif %}">{{ action.type | replace: "_", " " }}</span>
+          {% if action.risk_level %}
+            {% case action.risk_level %}
+              {% when "high" %}{% assign tone = "danger" %}
+              {% when "medium" %}{% assign tone = "warning" %}
+              {% else %}{% assign tone = "success" %}
+            {% endcase %}
+            <span class="ak-badge" data-tone="{{ tone }}">{{ action.risk_level }} risk</span>
+          {% endif %}
+          {% if action.reversible == true %}<span class="ak-badge" data-tone="neutral">reversible</span>{% endif %}
+          {% if action.reversible == false %}<span class="ak-badge" data-tone="warning">not reversible</span>{% endif %}
+        </div>
+        {% if action.intent %}
+          <div class="pm-row">{{ action.intent }}</div>
+        {% endif %}
+        <div class="pm-row"><span class="pm-label">Benefit</span>{{ action.benefit }}</div>
+        {% if action.root_cause %}
+          <div class="pm-row"><span class="pm-label">Defect</span>{{ action.root_cause }}</div>
+        {% endif %}
+        {% if action.code_location %}
+          <div class="pm-row"><span class="pm-label">Where</span><span class="ak-mono">{% if action.code_repository %}{{ action.code_repository }} · {% endif %}{{ action.code_location }}</span></div>
+        {% endif %}
+        {% if action.payload %}
+          {% assign payload_json = action.payload | json %}
+          {% if payload_json != "{}" %}
+            <div class="pm-row"><span class="pm-label">Payload</span><div class="ak-mono pm-payload">{{ payload_json }}</div></div>
+          {% endif %}
+        {% endif %}
+        {% if action.open_questions and action.open_questions.size > 0 %}
+          <div class="pm-row"><span class="pm-label">Open questions</span>
+            <ul class="pm-cites">
+              {% for question in action.open_questions %}<li>{{ question }}</li>{% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+        <div class="pm-row"><span class="pm-label">Grounding</span>
+          <ul class="pm-cites">
+            {% for citation in action.citations %}
+              <li>
+                <span class="ak-muted">{{ citation.tool }}</span>
+                {% if citation.evidence_id and artifact.evidence_url %}
+                  <a class="ak-mono" href="{{ artifact.evidence_url }}{{ citation.evidence_id | remove: '#' }}">{{ citation.cite }}</a>
+                {% else %}
+                  <span class="ak-mono">{{ citation.cite }}</span>
+                {% endif %}
+                {% if citation.file %}<span class="ak-muted ak-mono"> {{ citation.file }}{% if citation.line %}:{{ citation.line }}{% endif %}</span>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div class="pm-row ak-muted" style="font-size:12px"><span class="pm-label">Audit note</span>{{ action.audit_note }}</div>
+      </div>
+    {% else %}
+      <p class="ak-muted">No action survived validation.</p>
+    {% endfor %}
+  </div>
+
+  {% if data.open_questions and data.open_questions.size > 0 %}
+    <div class="pm-section">
+      <h2>Open questions</h2>
+      <ul>
+        {% for question in data.open_questions %}<li>{{ question }}</li>{% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {% if data.dropped_candidates and data.dropped_candidates.size > 0 %}
+    <details class="pm-more">
+      <summary>Dropped candidates ({{ data.dropped_candidates | size }})</summary>
+      <table>
+        <thead><tr><th>Type</th><th>Candidate</th><th>Reason</th></tr></thead>
+        <tbody>
+          {% for dropped in data.dropped_candidates %}
+            <tr>
+              <td class="ak-mono">{{ dropped.type }}</td>
+              <td>{{ dropped.draft }}{% if dropped.audit_note %}<div class="ak-muted" style="font-size:12px">{{ dropped.audit_note }}</div>{% endif %}</td>
+              <td><span class="ak-badge" data-tone="neutral">{{ dropped.drop_reason | replace: "_", " " }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  {% endif %}
+
+  {% if data.hypothesis_artifact_ids and data.hypothesis_artifact_ids.size > 0 %}
+    <p class="ak-muted pm-section" style="font-size:12px">Written from hypothesis record{% if data.hypothesis_artifact_ids.size > 1 %}s{% endif %}: <span class="ak-mono">{{ data.hypothesis_artifact_ids | join: ", " }}</span></p>
+  {% endif %}
+</div>

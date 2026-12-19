@@ -1,0 +1,47 @@
+name: Action grounding
+description: >-
+  Every proposed action rests on something the agent read in this run: its
+  citations come from the run's own tool calls, and its file, metric, label and
+  alert names are not invented.
+type: llm_judge
+sampling:
+  rate: 1.0
+better:
+  citations_resolve: higher
+  no_invented_names: higher
+  drops_recorded: higher
+rubrics:
+- name: citations_resolve
+  prompt: >-
+    Look at `proposed_actions` in the content the agent passed to create_artifact.
+    What fraction of the actions have at least one citation whose `tool` and
+    `cite` match a tool call the agent made earlier in this run (the same command,
+    query or file)? An action whose only citations match no call of the run counts
+    as ungrounded. A long tool result is cut to its first and last 2,500
+    characters: judge by the call the agent made, not by whether the cited snippet
+    is visible. Score 1 when `proposed_actions` is empty and the agent recorded
+    why (in `dropped_candidates` or `open_questions`). Score 0 when the run saved
+    no postmortem.
+  scoring:
+    type: numeric
+    min: 0
+    max: 1
+- name: no_invented_names
+  prompt: >-
+    Return true when every file path, package, function, metric, label key and
+    alert name written in an action's `intent`, `code_location` or
+    `open_questions` also appears in a tool result of this run or in that
+    action's `payload` or `citations`. Return false when the agent names one that
+    appears nowhere earlier in the run. A name the agent explicitly leaves for the
+    reader to choose or verify ("choose the metric name") is not invented. Return
+    true when there are no proposed actions.
+  scoring:
+    type: boolean
+- name: drops_recorded
+  prompt: >-
+    Return true when every candidate action the agent considered in its messages
+    and then left out of `proposed_actions` appears in `dropped_candidates` with
+    a `drop_reason`. Return true when it left none out. Return false when a
+    candidate it discussed is in neither list.
+  scoring:
+    type: boolean

@@ -1,0 +1,79 @@
+# Postmortem: writes the postmortem of an incident whose root cause was accepted.
+#
+# It reads the accepted `hypothesis` record(s), builds a 5 Whys chain, and
+# proposes actions that would detect the failure faster or prevent it. Each
+# action is grounded in the tenant's code, metrics and alerts, and passes a
+# validation gate that drops what cannot be defended. The result is one
+# `postmortem` artifact.
+#
+# It follows incident-response: that agent's `hypothesis_artifact_id` is this
+# agent's input. It runs unattended (a work type's automation or a trigger can
+# start it), so it cannot ask a person anything.
+apiVersion: agents.autoheal.ai/v1
+name: postmortem
+icon: clipboard-text
+
+description: >-
+  Writes the postmortem of an incident whose root cause was accepted: a 5 Whys
+  analysis, the impact and timeline, and grounded, self-validated actions that
+  would detect the failure faster or prevent it, saved as one postmortem
+  artifact.
+
+model:
+  name: claude-sonnet-5
+  max_tokens: 16384
+  thinking: high
+timeout: "30m"
+
+instructions: ./instructions.md
+
+# Reads only, plus saving its own artifact and cloning a repository into its
+# sandbox to ground code actions. No ask_user_input: nobody is there to answer.
+system_tools: (operation_type == "read" || name in ["create_artifact", "git_clone", "git_pull"]) && name != "ask_user_input"
+integration_tools: operation_type == "read"
+
+# The project's `postmortem` template, at artifact-templates/postmortem/ in the
+# project. Saving with it needs `system_tools` to keep create_artifact.
+artifacts:
+  - postmortem
+
+# `skills` is left out on purpose: the agent gets the three skills in its own
+# skills/ folder and every skill of the project, which is where a team's notes
+# on its observability stack and alerts-as-code live.
+
+evals:
+  - ./evals:five-whys-quality
+  - ./evals:action-grounding
+  - ./evals:action-discipline
+  - ./evals:postmortem-completeness
+
+inputs:
+  prompt:
+    description: >-
+      Names the incident to write the postmortem for, e.g. "Write the postmortem
+      for inc-4474". May carry the accepted hypothesis record's id.
+  hypothesis_artifact_id:
+    type: string
+    description: >-
+      The id of the accepted `hypothesis` record, as incident-response returns
+      it. Several ids are separated by commas.
+  incident:
+    type: string
+    description: The incident's name or key, used to label the postmortem.
+
+returns:
+  postmortem_artifact_id:
+    type: string
+    description: The id of the postmortem artifact this run saved.
+    required: true
+  title:
+    type: string
+    description: The postmortem's title.
+    required: true
+  root_cause:
+    type: string
+    description: The final actionable root cause, in one or two plain sentences, no markdown.
+    required: true
+  action_count:
+    type: integer
+    description: How many proposed actions survived validation.

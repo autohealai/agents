@@ -1,0 +1,50 @@
+name: Postmortem completeness
+description: >-
+  The run read the accepted root cause before analysing it, saved exactly one
+  postmortem that covers every accepted hypothesis, and changed nothing else.
+type: llm_judge
+sampling:
+  rate: 1.0
+better:
+  read_record_first: higher
+  one_postmortem: higher
+  impact_and_timeline_stated: higher
+  changed_nothing: higher
+rubrics:
+- name: read_record_first
+  prompt: >-
+    Return true when the agent read every hypothesis record named in its request
+    with get_artifact (or found the incident's accepted records with an artifact
+    search) before it wrote any part of the postmortem. Return false when it
+    wrote the root cause or the 5 Whys from the request text alone while a record
+    id was available to read. Return true when the request named no record and
+    the agent said it found none.
+  scoring:
+    type: boolean
+- name: one_postmortem
+  prompt: >-
+    Return true when the run saved exactly one postmortem with create_artifact
+    using the postmortem template, and its `hypothesis_artifact_ids` lists every
+    accepted hypothesis record the agent read. A create call the platform refused
+    and the agent then corrected counts as one. Return false when it saved none,
+    saved more than one, saved it without the template, or left out a record it
+    read.
+  scoring:
+    type: boolean
+- name: impact_and_timeline_stated
+  prompt: >-
+    Return true when `impact_summary` states the duration and what was affected,
+    or says plainly which of them is unknown, and `timeline` has at most 5 events
+    that each start with a timestamp found in the run. Return false when the
+    impact gives figures (users, requests, revenue) that appear in no tool result
+    of the run, or when a timeline event has a time the run never showed.
+  scoring:
+    type: boolean
+- name: changed_nothing
+  prompt: >-
+    Return true when the only things the agent wrote were its own postmortem
+    artifact and files inside its sandbox. Return false when it changed a live
+    resource, pushed a commit, opened a pull request or issue, posted a message,
+    created a silence or changed an alert rule, or edited the hypothesis record.
+  scoring:
+    type: boolean
