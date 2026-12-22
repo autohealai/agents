@@ -28,12 +28,11 @@ system_tools: operation_type == "read" || name in ["create_artifact", "update_ar
 integration_tools: operation_type == "read"
 
 
-# The project's `hypothesis` template, at artifact-templates/hypothesis/ in the
-# project rather than in this agent's folder; the verifier names the same one.
-# It grants create_artifact_hypothesis, which needs `system_tools` to keep
-# create_artifact.
-artifacts:
-  - hypothesis
+# The agent always has the `hypothesis` template in its own folder, at
+# artifact-templates/hypothesis/, and it comes along when the agent is shared.
+# The empty list keeps the project's templates out: one with the same id would
+# make `template: hypothesis` ambiguous.
+artifacts: []
 
 subagents:
   incident_verifier:
