@@ -27,17 +27,16 @@ agents/incident-response/
 ```
 
 Every agent here uses the `apiVersion: agents.autoheal.ai/v1` format.
-The agent lists no `skills`, so it gets the skills in its own `skills/` folder and every skill in your project: your team's runbooks and procedures reach it too. Evals are private to the agent, so its references use `./` (`./evals:<name>`). The `hypothesis` artifact template is not: both agents name it as `hypothesis`, the project's template, because a child agent cannot name its parent's templates.
+The agent lists no `skills`, so it gets the skills in its own `skills/` folder and every skill in your project: your team's runbooks and procedures reach it too. Evals are private to the agent, so its references use `./` (`./evals:<name>`). So is the `hypothesis` artifact template in its `artifact-templates/` folder: it comes along when you share the agent with another project. `artifacts: []` keeps the project's own templates out. The verifier needs no template, since it only edits the record the lead made.
 
 ## Use it
 
 1. In Autoheal, create an agent named `incident-response` and paste [`agent.yaml`](agent.yaml) into its editor.
 2. In the agent's file tree, create `instructions.md` and paste [`instructions.md`](instructions.md) into it.
 3. Create the private child agent at the same path and paste its files in: `agents/incident-verifier/`. The lead calls it as `./agents:incident-verifier`, so the path must match.
-4. Copy the `skills/` and `evals/` folders into the agent's file tree at the same paths.
-5. Put the `hypothesis` template at the project's `artifact-templates/hypothesis/`, at the top of the project rather than inside the agent's folder, and paste the three files from [`artifact-templates/hypothesis/`](artifact-templates/hypothesis/) into it.
-6. Connect the integrations it reads from: logs, metrics and traces, deploy and config history, and your code host. It uses whatever is connected.
-7. Run it once by hand and read what it returns before adding a trigger.
+4. Copy the `skills/`, `evals/` and `artifact-templates/` folders into the agent's file tree at the same paths.
+5. Connect the integrations it reads from: logs, metrics and traces, deploy and config history, and your code host. It uses whatever is connected.
+6. Run it once by hand and read what it returns before adding a trigger.
 
 ## Safety
 

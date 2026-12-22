@@ -25,8 +25,6 @@ instructions: ./instructions.md
 system_tools: operation_type == "read" || name in ["create_artifact", "update_artifact"]
 integration_tools: operation_type == "read"
 
-# The project's `hypothesis` template, the one the parent names. An agent can
-# name the project's templates or its own, never its parent's, so the template
-# lives at project level.
-artifacts:
-  - hypothesis
+# No template: the verifier only edits the record its parent made, and the edit
+# is checked against the template that record was made with.
+artifacts: []
