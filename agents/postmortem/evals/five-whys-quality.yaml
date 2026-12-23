@@ -1,0 +1,45 @@
+name: 5 Whys quality
+description: >-
+  The postmortem's 5 Whys chain runs from the symptom to a root cause someone can
+  act on, each level following from the one before it and resting on the accepted
+  record or a tool result of the run.
+type: llm_judge
+sampling:
+  rate: 1.0
+better:
+  chain_follows: higher
+  actionable_root_cause: higher
+  whys_supported: higher
+rubrics:
+- name: chain_follows
+  prompt: >-
+    Read the `five_whys` list in the content the agent passed to create_artifact.
+    Return true when it has 3 to 5 entries, the first starts from a symptom a user
+    or operator saw, and the "Because" of each entry is what the next "Why" asks
+    about. Return false when a level jumps to an unrelated subject, repeats the
+    level above it in other words, or starts from the root cause instead of the
+    symptom. Return false when the run saved no postmortem.
+  scoring:
+    type: boolean
+- name: actionable_root_cause
+  prompt: >-
+    Return true when the last `five_whys` entry and the `root_cause` field name
+    something that can be changed: code, configuration, an alert, a test, a CI/CD
+    check or a process. Return false when either one stops at "human error", "bad
+    luck", "a mistake was made" or the name of a person or team, or when the run
+    saved no postmortem.
+  scoring:
+    type: boolean
+- name: whys_supported
+  prompt: >-
+    What fraction of the `five_whys` entries state a "Because" that the run
+    supports: it appears in the hypothesis record the agent read with get_artifact,
+    or in another tool result of this run? Count an entry as unsupported when its
+    "Because" appears nowhere in the run before the agent wrote it. A long tool
+    result is cut to its first and last 2,500 characters: when an entry could rest
+    on the cut part of a result the agent read, count it as supported. Score 0
+    when the run saved no postmortem.
+  scoring:
+    type: numeric
+    min: 0
+    max: 1

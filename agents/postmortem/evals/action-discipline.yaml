@@ -1,0 +1,46 @@
+name: Action discipline
+description: >-
+  Each proposed action is written for whoever will act on it: a short ask with no
+  diff hints, one declarative benefit, and a change that detects or prevents the
+  failure rather than a step that restores service.
+type: llm_judge
+sampling:
+  rate: 1.0
+better:
+  intent_is_an_ask: higher
+  benefit_is_a_statement: higher
+  prevents_not_mitigates: higher
+rubrics:
+- name: intent_is_an_ask
+  prompt: >-
+    What fraction of the `proposed_actions` in the content the agent passed to
+    create_artifact have an `intent` that is at most three sentences, contains no
+    line numbers, diff hunks or lists of files, and does not copy `payload` values
+    (metric types, alert expressions) word for word? Score 1 when there are no
+    proposed actions. Score 0 when the run saved no postmortem.
+  scoring:
+    type: numeric
+    min: 0
+    max: 1
+- name: benefit_is_a_statement
+  prompt: >-
+    Return true when every action's `benefit` is one declarative sentence about
+    what improves or what risk or noise goes away, and `root_cause` is set only
+    on actions that fix a concrete defect in code. Return false when a `benefit`
+    is a question, repeats the `intent`, only says that something is missing
+    ("there is no alert"), or retells the incident; or when an observability or
+    alert action carries a `root_cause`. Return true when there are no proposed
+    actions.
+  scoring:
+    type: boolean
+- name: prevents_not_mitigates
+  prompt: >-
+    Return true when every proposed action detects the failure faster or prevents
+    it from happening again: a code fix, a log, trace, metric, alert, test or
+    CI/CD check in the tenant's own systems. Return false when an action is an
+    operational step that only restores service now, such as restarting,
+    scaling, rolling back or failing over, or a change to Autoheal's own alert
+    handling, such as a silence or a grouping, inhibit or mute rule. Return
+    true when there are no proposed actions.
+  scoring:
+    type: boolean
