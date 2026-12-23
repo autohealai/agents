@@ -32,10 +32,12 @@ instructions: ./instructions.md
 system_tools: (operation_type == "read" || name in ["create_artifact", "git_clone", "git_pull"]) && name != "ask_user_input"
 integration_tools: operation_type == "read"
 
-# The project's `postmortem` template, at artifact-templates/postmortem/ in the
-# project. Saving with it needs `system_tools` to keep create_artifact.
-artifacts:
-  - postmortem
+# The agent always has the `postmortem` template in its own folder, at
+# artifact-templates/postmortem/, and it comes along when the agent is shared.
+# The empty list keeps the project's templates out: one with the same id would
+# make `template: postmortem` ambiguous. Saving needs `system_tools` to keep
+# create_artifact.
+artifacts: []
 
 # `skills` is left out on purpose: the agent gets the three skills in its own
 # skills/ folder and every skill of the project, which is where a team's notes
