@@ -100,7 +100,7 @@ You investigate ONE. That is the trade this agent makes, and it has a cost: a co
 
 Drop a candidate only when the data contradicts something it predicts. Recovery does not rule out a deterministic defect (the input that triggered it may have stopped), a missing earlier ticket does not rule out recurrence, and a normal aggregate rate does not explain the failing request.
 
-Call `create_artifact_hypothesis` once, for the conclusion you chose. Write:
+Read the `hypothesis` template with `read_artifact_template`, then call `create_artifact` once with `template: hypothesis`, for the conclusion you chose. Write:
 
 - the claim — slug, name, description, mechanism, category, prior_confidence (0.2 speculative, 0.4 plausible, 0.6 strong initial signal), supporting_signals
 - the `causal_chain` — at most five steps, from the change that started it to the impact a customer felt. Each step carries a `step_id`, what it asserts, the `evidence` ids it rests on, and its `limitations`: the gaps you know it has.
